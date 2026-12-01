@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+.pytest_cache/
+.env
+.venv
+env/
+venv/
+
+# Go / Kubernetes / Terraform
+bin/
+*.kubeconfig
+kubeconfig*
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+
+# Node
+node_modules/
+
+# Database & Storage
+*.db
+*.sqlite
+*.sqlite3
+
+# OS / Editor
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
