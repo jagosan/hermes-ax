@@ -1,0 +1,55 @@
+# manifests/inference/overlays/vllm-gpu/vllm-coder-deployment.yaml
+#
+# vLLM replicas backing the `pantheon-coder-pool` (`tier/tigger`, fast-coder).
+#
+# Prefix caching is enabled via `--enable-prefix-caching` so parallel @tigger AX
+# Task fan-outs that share a common system/repo prefix hit the KV cache instead of
+# re-encoding tokens. Pods carry the pool's backend label
+# (`app.kubernetes.io/name: pantheon-coder`) so the InferencePool selector matches.
+#
+# Prometheus annotations expose vLLM's /metrics (KV-cache usage, prefix-cache hit
+# rate) on :8000; the EPP queue-depth / KV-cache signals are scraped by the
+# ServiceMonitor in prometheus-metrics.yaml.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-coder
+  namespace: inference
+  labels:
+    app.kubernetes.io/name: pantheon-coder
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pantheon-coder
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pantheon-coder
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.8.3
+          args:
+            - --model
+            - Qwen/Qwen2.5-Coder-7B-Instruct
+            - --served-model-name
+            - pantheon-coder
+            - --port
+            - "8000"
+            - --max-num-seqs
+            - "64"
+            # Prefix caching: parallel fan-outs sharing a 4k+ system/repo prefix
+            # reuse the KV cache instead of re-encoding (Spec 03 §2 / Phase 3).
+            - --enable-prefix-caching
+            - --enable-prompt-lookup
+          ports:
+            - containerPort: 8000
+              name: http
+          resources:
+            limits:
+              nvidia.com/gpu: "1"

@@ -1,0 +1,19 @@
+# manifests/inference/overlays/vllm-gpu/kustomization.yaml
+#
+# Production `vLLM` GPU overlay (Spec 03 Phase 3).
+#
+# Deploys vLLM replicas for both InferencePools — `pantheon-coder-pool`
+# (`app.kubernetes.io/name: pantheon-coder`) and `pantheon-deep-pool`
+# (`app.kubernetes.io/name: pantheon-deep`) — with prefix caching enabled and
+# Prometheus metrics exposing EPP queue-depth / KV-cache signals.
+#
+# This overlay modifies NO AX `Task` or `Model` manifests: swapping between the
+# $0 `local-chunkito` bridge and this GPU pool is purely a Kustomize resource
+# switch, so Workspace/Task specs require zero changes (Acceptance Criteria §4).
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: inference
+resources:
+  - vllm-coder-deployment.yaml
+  - vllm-deep-deployment.yaml
+  - prometheus-metrics.yaml

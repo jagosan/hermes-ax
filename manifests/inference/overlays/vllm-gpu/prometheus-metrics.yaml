@@ -1,0 +1,33 @@
+# manifests/inference/overlays/vllm-gpu/prometheus-metrics.yaml
+#
+# Prometheus scraping for the vLLM GPU pool (Spec 03 Phase 3).
+#
+# A ServiceMonitor selects both pool backends (`pantheon-coder` / `pantheon-deep`)
+# and scrapes their /metrics endpoint. Metric relabeling keeps only the EPP
+# queue-depth and KV-cache signals that drive prefix-cache affinity routing:
+#   - epp_queue_depth                     requests queued at the Endpoint Picker
+#   - vllm:cache_engine_gpu_cache_bytes  KV-cache occupancy (prefix reuse)
+#   - vllm:prompt_lookup_hit_rate       prefix/prompt-lookup cache hit rate
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: vllm-gpu-metrics
+  namespace: inference
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+spec:
+  selector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values:
+          - pantheon-coder
+          - pantheon-deep
+  endpoints:
+    - port: http
+      path: /metrics
+      interval: 15s
+      metricRelabelings:
+        - sourceLabels: [__name__]
+          regex: "epp_queue_depth|vllm:cache_engine_gpu_cache_bytes|vllm:prompt_lookup_hit_rate"
+          action: keep

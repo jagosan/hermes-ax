@@ -1,0 +1,50 @@
+# manifests/inference/overlays/vllm-gpu/vllm-deep-deployment.yaml
+#
+# vLLM replicas backing the `pantheon-deep-pool` (`tier/jagular`, deep-moe;
+# and `tier/heffalump`, colossal via an InferenceModelRewrite).
+#
+# Prefix caching is enabled so long-context (262k) architectural & debugging routes
+# that repeat a shared repo/system prefix reuse the KV cache. Pods carry the pool's
+# backend label (`app.kubernetes.io/name: pantheon-deep`) for InferencePool
+# selection; Prometheus annotations expose /metrics on :8000.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vllm-deep
+  namespace: inference
+  labels:
+    app.kubernetes.io/name: pantheon-deep
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pantheon-deep
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pantheon-deep
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8000"
+        prometheus.io/path: "/metrics"
+    spec:
+      containers:
+        - name: vllm
+          image: vllm/vllm-openai:v0.8.3
+          args:
+            - --model
+            - Qwen/Qwen2.5-7B-Instruct
+            - --served-model-name
+            - pantheon-deep
+            - --port
+            - "8000"
+            - --max-num-seqs
+            - "32"
+            # Long-context prefix caching for sequential @jagular / @heffalump routes.
+            - --enable-prefix-caching
+          ports:
+            - containerPort: 8000
+              name: http
+          resources:
+            limits:
+              nvidia.com/gpu: "1"
