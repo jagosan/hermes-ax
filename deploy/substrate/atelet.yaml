@@ -1,0 +1,43 @@
+# deploy/substrate/atelet.yaml
+#
+# atelet — the per-worker agent runtime (analogous to kubelet). Executes Tasks,
+# manages Workspace filesystems, and persists MEMORY / ROOTFS / VOLUMES snapshots
+# to the local MinIO `substrate-snapshots` bucket via objectstore-plugin.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: atelet
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/name: atelet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atelet
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atelet
+    spec:
+      serviceAccountName: ate-controller
+      hostNetwork: true
+      containers:
+        - name: atelet
+          image: ghcr.io/agent-substrate/substrate/atelet:v0.1.0
+          args:
+            - --config=/etc/substrate/substrate.yaml
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/substrate
+              readOnly: true
+            - name: workdir
+              mountPath: /var/lib/atespace
+      volumes:
+        - name: config
+          configMap:
+            name: ate-substrate-config
+        - name: workdir
+          hostPath:
+            path: /var/lib/atespace

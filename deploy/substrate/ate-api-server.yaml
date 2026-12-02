@@ -1,0 +1,48 @@
+# deploy/substrate/ate-api-server.yaml
+#
+# ate-api-server — the Agent Substrate API server fronting Task / WorkerPool CRUD.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ate-api-server
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/name: ate-api-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ate-api-server
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ate-api-server
+    spec:
+      serviceAccountName: ate-controller
+      containers:
+        - name: api-server
+          image: ghcr.io/agent-substrate/substrate/ate-api-server:v0.1.0
+          args:
+            - --config=/etc/substrate/substrate.yaml
+          ports:
+            - containerPort: 8080
+          volumeMounts:
+            - name: config
+              mountPath: /etc/substrate
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: ate-substrate-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: ate-api-server
+  namespace: ate-system
+spec:
+  selector:
+    app.kubernetes.io/name: ate-api-server
+  ports:
+    - port: 8080
+      targetPort: 8080

@@ -1,0 +1,35 @@
+# deploy/substrate/atecontroller.yaml
+#
+# atecontroller — reconciles WorkerPool / Task resources, provisioning worker pods
+# and wiring snapshot persistence through the configured objectstore plugin.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: atecontroller
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/name: atecontroller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atecontroller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atecontroller
+    spec:
+      serviceAccountName: ate-controller
+      containers:
+        - name: controller
+          image: ghcr.io/agent-substrate/substrate/atecontroller:v0.1.0
+          args:
+            - --config=/etc/substrate/substrate.yaml
+          volumeMounts:
+            - name: config
+              mountPath: /etc/substrate
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: ate-substrate-config

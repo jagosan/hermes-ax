@@ -1,0 +1,36 @@
+# deploy/substrate/atenet.yaml
+#
+# atenet — per-node network daemon enforcing zero-credential egress between Tasks,
+# Workspaces, and the local objectstore.
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: atenet
+  namespace: ate-system
+  labels:
+    app.kubernetes.io/name: atenet
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: atenet
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: atenet
+    spec:
+      hostNetwork: true
+      containers:
+        - name: netd
+          image: ghcr.io/agent-substrate/substrate/atenet:v0.1.0
+          args:
+            - --config=/etc/substrate/substrate.yaml
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: config
+              mountPath: /etc/substrate
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: ate-substrate-config

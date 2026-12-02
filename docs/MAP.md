@@ -11,5 +11,10 @@
 - `specs/03-llmd-vllm-enterprise-pantheon-routing.md` — `llm-d` Gateway API Inference Extension (`InferencePool`, EPP) + `vLLM` / `chunkito` hybrid routing.
 - `specs/04-multi-tenant-pantheon-orchestrator-and-gke-portability.md` — Multi-tenant `atespace` orchestration, cost guardrails & dormant GKE ComputeClass/Terraform pack.
 
+## Deploy Manifests & Scripts
+- `deploy/local/minio-snapshots.yaml` — Local MinIO S3 store (`ate-storage`), bucket `substrate-snapshots`, static dev creds in K8s Secret.
+- `deploy/substrate/` — Agent Substrate control plane: WorkerPool CRD, `ate-api-server`, `atecontroller`, `atelet`, `atenet` + RBAC & shared config.
+- `scripts/install_substrate.sh` — Installs MinIO store then `ate-system` substrate components (default-deny `{"name":"k8s.io"}` credential provider + local S3 objectstore plugin).
+
 ## Components & Modules
-- TBD (Implementation begins after spec approval under Spec 01).
+- TBD (Implementation continues under Spec 01).

@@ -1,0 +1,10 @@
+# deploy/substrate/ate-namespace.yaml
+#
+# Dedicated namespace for the Agent Substrate control plane.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ate-system
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+    substrate.dev/component: control-plane

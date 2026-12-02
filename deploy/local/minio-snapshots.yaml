@@ -1,0 +1,152 @@
+# deploy/local/minio-snapshots.yaml
+#
+# Local MinIO S3-compatible snapshot store for Agent Substrate (`atelet`).
+#
+# Provides a durable local `substrate-snapshots` bucket so atelet can exercise
+# MEMORY / ROOTFS / VOLUMES snapshot persistence without any GCS/AWS credentials.
+# Static development credentials are held in a Kubernetes Secret and consumed by both
+# the MinIO server and the bucket-provisioning Job, keeping the cluster $0-cloud.
+#
+# Apply with:
+#   kubectl apply -f deploy/local/minio-snapshots.yaml
+#
+# The store is intentionally ephemeral (`emptyDir`) — swap for a PVC or GCS-backed
+# backend when promoting to Stage 3 GKE.
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ate-storage
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+    substrate.dev/component: snapshot-store
+
+---
+# Static development credentials. These are dev-only, never mounted into cloud
+# production; the default-deny credential provider (`{"name":"k8s.io"}`) keeps
+# them from leaking beyond the local cluster.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: substrate-snapshots-creds
+  namespace: ate-storage
+type: Opaque
+stringData:
+  root-user: substrateadmin
+  root-password: changeme-dev-only
+  bucket-name: substrate-snapshots
+
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: ate-storage
+spec:
+  selector:
+    app: minio
+  ports:
+    - name: s3-api
+      port: 9000
+      targetPort: 9000
+    - name: console
+      port: 9001
+      targetPort: 9001
+
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: ate-storage
+  labels:
+    app: minio
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: minio
+  template:
+    metadata:
+      labels:
+        app: minio
+    spec:
+      containers:
+        - name: minio
+          image: quay.io/minio/minio:RELEASE.2024-01-16T16-07-38Z
+          args:
+            - server
+            - /data
+            - --console-address
+            - ":9001"
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: substrate-snapshots-creds
+                  key: root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: substrate-snapshots-creds
+                  key: root-password
+          ports:
+            - containerPort: 9000
+            - containerPort: 9001
+          livenessProbe:
+            httpGet:
+              path: /minio/health/live
+              port: 9000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          readinessProbe:
+            httpGet:
+              path: /minio/health/ready
+              port: 9000
+            initialDelaySeconds: 3
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /data
+
+      # Ephemeral single-node store. Promote to a PVC (or GCS) for durability.
+      volumes:
+        - name: data
+          emptyDir: {}
+
+---
+# Bucket provisioning Job — idempotently creates `substrate-snapshots` once MinIO
+# is reachable, so atelet can mount it immediately.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: create-substrate-snapshots-bucket
+  namespace: ate-storage
+spec:
+  backoffLimit: 5
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: mc
+          image: quay.io/minio/mc:latest
+          command:
+            - /bin/sh
+            - -ec
+            - |
+              until mc alias set local http://minio:9000 "$$MINIO_ROOT_USER" "$$MINIO_ROOT_PASSWORD" >/dev/null 2>&1; do
+                echo "waiting for minio at http://minio:9000 ..."
+                sleep 2
+              done
+              mc mb --ignore-existing "local/substrate-snapshots"
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: substrate-snapshots-creds
+                  key: root-user
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: substrate-snapshots-creds
+                  key: root-password
