@@ -1,0 +1,87 @@
+# manifests/tenants/atespace-template.yaml
+#
+# Multi-tenant `atespace` template (Spec 04 Phase 1).
+#
+# Render with `scripts/provision_tenant.sh <tenant>` to materialize an isolated
+# tenant. Each render produces, for a single `${TENANT_NAME}`:
+#   1. a dedicated `atespace` Namespace,
+#   2. a WorkerPool bound *inside* that atespace (Namespaced CRD placement),
+#   3. OpenFGA authorization tuples scoping ownership/read to the tenant's own
+#      atespace object, and
+#   4. scoped `atenet-egress` namespace grants (RBAC Role + RoleBinding) that
+#      are effective only within the tenant's own atespace.
+#
+# `${TENANT_NAME}` is substituted by provision_tenant.sh. Keep this template free
+# of any concrete tenant name or credential so rendering stays deterministic and
+# cross-tenant isolation holds by construction (RBAC Roles are namespace-scoped,
+# OpenFGA tuples reference only the tenant's own atespace object).
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: atespace-${TENANT_NAME}
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+    substrate.dev/atespace: ${TENANT_NAME}
+---
+# WorkerPool bound to this tenant's atespace. The binding is expressed by placing
+# the Namespaced WorkerPool CRD inside the tenant's atespace namespace, so its
+# atelet workers execute only within that isolation domain.
+apiVersion: substrate.dev/v1alpha1
+kind: WorkerPool
+metadata:
+  name: workerpool-${TENANT_NAME}
+  namespace: atespace-${TENANT_NAME}
+spec:
+  replicas: 2
+  image: ghcr.io/agent-substrate/substrate/atelet:v0.1.0
+---
+# OpenFGA authorization tuples — the tenant owns and reads within its own atespace
+# only. No tuple may reference any other tenant's atespace object, which is what
+# prevents tenant A from `ax describe` / `ax ssh` operations on tenant B.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: openfga-tuples-${TENANT_NAME}
+  namespace: ate-system
+data:
+  tuples.yaml: |
+    type atespace
+    relations:
+      define owner: [user]
+      define reader: [user]
+
+    tuples:
+      - user: "group:${TENANT_NAME}#owner"
+        relation: owner
+        object: "atespace:${TENANT_NAME}"
+      - user: "group:${TENANT_NAME}#reader"
+        relation: reader
+        object: "atespace:${TENANT_NAME}"
+---
+# atenet-egress namespace grant — scoped to this tenant's atespace only. Because
+# RBAC Roles are Namespaced, this Role can never grant access inside another
+# tenant's atespace, so tenant A cannot read Secrets belonging to tenant B.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: atenet-egress
+  namespace: atespace-${TENANT_NAME}
+rules:
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["get", "list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: atenet-egress-binding
+  namespace: atespace-${TENANT_NAME}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: atenet-egress
+subjects:
+  - kind: ServiceAccount
+    name: ate-controller
+    namespace: ate-system

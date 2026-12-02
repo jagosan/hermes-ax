@@ -31,6 +31,9 @@
 - `manifests/inference/pantheon-coder-pool.yaml` — `InferencePool` (`inference.networking.k8s.io/v1`) for high-concurrency prefix-aware @tigger fan-outs, selecting `app.kubernetes.io/name: pantheon-coder` pods via the llm-d EPP on gRPC :9002.
 - `manifests/inference/pantheon-deep-pool.yaml` — `InferencePool` for long-context @jagular / colossal @heffalump routes, selecting `app.kubernetes.io/name: pantheon-deep` pods via the same EPP Service.
 - `scripts/install_llmd.sh` — Installs Gateway API CRDs, llm-d router CRDs (`inferenceobjectives`, `inferencemodelrewrites`), the `inference` namespace & both InferencePools, then deploys `oci://ghcr.io/llm-d/charts/llm-d-router-gateway` (EPP on gRPC :9002).
+- `manifests/tenants/atespace-template.yaml` — Multi-tenant `atespace` template (Spec 04): per-tenant Namespace, bound WorkerPool, OpenFGA tuples & scoped `atenet-egress` RBAC grants.
+- `scripts/provision_tenant.sh` — Renders `atespace-template.yaml` for a tenant (`--dry-run` prints YAML) and applies the isolated atespace, WorkerPool, OpenFGA tuples & egress grants.
+- `tests/test_spec04_isolation.py` — Self-contained cross-tenant isolation suite (tenant A cannot `ax describe`/`ax ssh` or read Secrets of tenant B).
 
 ## Components & Modules
 - TBD (Implementation continues under Spec 01).
