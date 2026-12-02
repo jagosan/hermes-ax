@@ -1,0 +1,27 @@
+# manifests/inference/pantheon-coder-pool.yaml
+#
+# `pantheon-coder-pool` — high-concurrency, prefix-cache-aware routing pool for
+# parallel @tigger AX Task fan-outs (`tier/tigger`, `fast-coder`).
+#
+# The EPP (llm-d-router-gateway) is referenced via `endpointPickerRef` on gRPC
+# port 9002. Backend pods are selected by the `app.kubernetes.io/name:
+# pantheon-coder` label, which downstream overlays (`local-chunkito` /
+# `vllm-gpu`) attach to their llama-server / vLLM replicas.
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: pantheon-coder-pool
+  namespace: inference
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pantheon-coder
+  targetPorts:
+    - number: 8000
+  appProtocol: http
+  endpointPickerRef:
+    group: ""
+    kind: Service
+    name: llm-d-router-gateway-epp
+    port: 9002
+    failureMode: FailClose

@@ -1,0 +1,12 @@
+# manifests/inference/namespace.yaml
+#
+# Dedicated namespace for the llm-d Gateway API Inference Extension plane:
+# InferencePools, the llm-d-router-gateway (EPP), and downstream overlays
+# (`local-chunkito` / `vllm-gpu`) all live here (Spec 03 Phase 1).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: inference
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+    llm-d.ai/component: inference-plane

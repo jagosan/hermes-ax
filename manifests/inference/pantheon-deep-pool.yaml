@@ -1,0 +1,27 @@
+# manifests/inference/pantheon-deep-pool.yaml
+#
+# `pantheon-deep-pool` — long-context (262k) architectural & debugging route for
+# sequential @jagular tasks (`tier/jagular`, `deep-moe`) and the colossal
+# monolithic synthesis route (`tier/heffalump`, `colossal` via an
+# InferenceModelRewrite).
+#
+# Shares the same llm-d EPP Service as the coder pool; backend pods are selected
+# by the `app.kubernetes.io/name: pantheon-deep` label.
+apiVersion: inference.networking.k8s.io/v1
+kind: InferencePool
+metadata:
+  name: pantheon-deep-pool
+  namespace: inference
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pantheon-deep
+  targetPorts:
+    - number: 8000
+  appProtocol: http
+  endpointPickerRef:
+    group: ""
+    kind: Service
+    name: llm-d-router-gateway-epp
+    port: 9002
+    failureMode: FailClose

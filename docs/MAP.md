@@ -19,6 +19,7 @@
 - `scripts/install_ax.sh` — Installs the Google AX CRDs and `ax-system` control plane (Task/Workspace/Model/Gateway) supporting `ax suspend` / `ax resume`.
 - `examples/01-counter-smoke.yaml` — Counter Workspace + Task pair driving suspend/resume hibernation smoke verification.
 - `tests/test_spec01_smoke.py` — Self-contained AX CRD, control-plane & suspend/resume lifecycle smoke suite.
+- `tests/test_spec03_phase1.py` — Self-contained Gateway API Inference Extension & llm-d EPP deployment tests (namespace, InferencePools, install script dry-run).
 
 ## Hermes AX Runtime Image (Spec 02)
 - `docker/hermes-ax/Dockerfile` — Multi-stage, non-root (UID 1000) `python:3.12-slim` image packaging the `hermes-agent` CLI + `git`, `ripgrep`, `curl`.
@@ -26,6 +27,10 @@
 - `scripts/build_push_local.sh` — Builds & pushes `hermes-ax:<tag>` to the Spec 01 local OCI registry (`localhost:5000`).
 - `manifests/base/workspace-hermes-pantheon.yaml` — `ax.io/v1alpha1` `Workspace` pre-wiring Git repo checkout, `AGENTS.md`, and Hermes skill packages into every bound Task.
 - `manifests/base/gateway-hermes-egress.yaml` — `ax.io/v1alpha1` `Gateway` with strict default-deny host allowlists and `atenet-egress` Secret-backed header injection (`ate-secret://k8s.io/...`) for LLM endpoints & Git remotes.
+- `manifests/inference/namespace.yaml` — Dedicated `inference` namespace hosting the llm-d Gateway API Inference Extension plane (Spec 03).
+- `manifests/inference/pantheon-coder-pool.yaml` — `InferencePool` (`inference.networking.k8s.io/v1`) for high-concurrency prefix-aware @tigger fan-outs, selecting `app.kubernetes.io/name: pantheon-coder` pods via the llm-d EPP on gRPC :9002.
+- `manifests/inference/pantheon-deep-pool.yaml` — `InferencePool` for long-context @jagular / colossal @heffalump routes, selecting `app.kubernetes.io/name: pantheon-deep` pods via the same EPP Service.
+- `scripts/install_llmd.sh` — Installs Gateway API CRDs, llm-d router CRDs (`inferenceobjectives`, `inferencemodelrewrites`), the `inference` namespace & both InferencePools, then deploys `oci://ghcr.io/llm-d/charts/llm-d-router-gateway` (EPP on gRPC :9002).
 
 ## Components & Modules
 - TBD (Implementation continues under Spec 01).
