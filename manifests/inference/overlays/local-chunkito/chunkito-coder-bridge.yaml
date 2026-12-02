@@ -1,0 +1,42 @@
+# manifests/inference/overlays/local-chunkito/chunkito-coder-bridge.yaml
+#
+# Local `chunkito` bridge — coder tier.
+#
+# Bridges the Tailscale host `chunkito` (`100.71.183.123:11434`) into the
+# `pantheon-coder-pool` at $0 GPU cost by exposing a selector-less Service that
+# carries the pool's backend label (`app.kubernetes.io/name: pantheon-coder`)
+# and an EndpointSlice resolving to chunkito's llama-server endpoint.
+#
+# This overlay modifies NO AX `Task` or `Model` manifests — swapping between
+# `local-chunkito` and `vllm-gpu` is purely a Kustomize resource switch.
+apiVersion: v1
+kind: Service
+metadata:
+  name: chunkito-coder-bridge
+  namespace: inference
+  labels:
+    app.kubernetes.io/name: pantheon-coder
+spec:
+  # Selector-less: endpoints are pinned by the EndpointSlice below, so the pool's
+  # label selector matches this Service while traffic egresses to chunkito.
+  ports:
+    - port: 8000
+      targetPort: 11434
+      protocol: TCP
+---
+apiVersion: discovery.k8s.io/v1
+kind: EndpointSlice
+metadata:
+  name: chunkito-coder-bridge
+  namespace: inference
+  labels:
+    kubernetes.io/service-name: chunkito-coder-bridge
+addressType: IPv4
+ports:
+  - port: 11434
+    protocol: TCP
+    appProtocol: http
+endpoints:
+  # chunkito Tailscale address (Strix Halo 128GB unified APU).
+  - addresses:
+      - "100.71.183.123"

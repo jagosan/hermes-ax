@@ -1,0 +1,15 @@
+# manifests/inference/overlays/local-chunkito/kustomization.yaml
+#
+# Local `chunkito` bridge overlay ($0 GPU cost).
+#
+# Bridges the Tailscale host `chunkito` (`100.71.183.123:11434`) into both
+# InferencePools via selector-less Services + EndpointSlices that carry each pool's
+# backend label. No AX `Task` or `Model` manifest is modified — switching to the
+# vLLM GPU pool is a separate overlay (`overlays/vllm-gpu`) with zero agent-side
+# changes.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: inference
+resources:
+  - chunkito-coder-bridge.yaml
+  - chunkito-deep-bridge.yaml

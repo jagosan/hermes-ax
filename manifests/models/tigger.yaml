@@ -1,0 +1,25 @@
+# manifests/models/tigger.yaml
+#
+# AX `Model` CRD (`models.ax.io`) for the 🐯 Tigger tier — `tier/tigger`
+# (`fast-coder`). High-concurrency, prefix-cache-aware routing for parallel
+# @tigger AX Task fan-outs.
+#
+# The Model points at the llm-d Gateway API InferenceExtension endpoint and
+# selects its routing objective via an `InferenceObjective` header. Downstream
+# backend selection is delegated to the EPP; swapping between the local-chunkito
+# ($0) and vllm-gpu overlays requires zero changes here.
+apiVersion: ax.io/v1alpha1
+kind: Model
+metadata:
+  name: tigger
+  atespace: default
+spec:
+  # llm-d Gateway API InferenceExtension endpoint — see gateway-hermes-egress.yaml.
+  endpoint: "http://llm-d-gateway.inference.svc.cluster.local"
+  tier: fast-coder
+  # Per-tier `InferenceObjective` header consumed by the llm-d Endpoint Picker.
+  inferenceObjective:
+    - name: InferenceObjective
+      value: "tier/tigger"
+  poolRef:
+    name: pantheon-coder-pool
