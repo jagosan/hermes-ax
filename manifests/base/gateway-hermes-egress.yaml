@@ -1,0 +1,44 @@
+# manifests/base/gateway-hermes-egress.yaml
+#
+# Hermes Egress Gateway — strict, default-deny egress allowlist with Secret-backed
+# header injection for LLM endpoints and Git remotes (Spec 02 Phase 2).
+#
+# A `Gateway` enforces zero-trust network boundaries: any outbound request to a
+# host NOT listed below is blocked by `atenet-egress`. Credentials are injected
+# at the proxy layer via `ate-secret://k8s.io/...` URIs, so secrets never
+# enter the actor's kernel boundary (env, /proc, or rootfs).
+apiVersion: ax.io/v1alpha1
+kind: Gateway
+metadata:
+  name: hermes-egress
+  atespace: default
+spec:
+  egress:
+    # ------------------------------------------------------------------
+    # LLM endpoints — routed through the llm-d Gateway API InferenceExtension.
+    # The Hermes agent sends an unauthenticated request; atenet-egress injects
+    # the Authorization header from a Kubernetes Secret outside the sandbox.
+    # ------------------------------------------------------------------
+    - https:
+        hostnames: ["llm-d-gateway.inference.svc.cluster.local"]
+        effects:
+          replaceHeaders:
+            - header: authorization
+              prefix: "Bearer "
+              credentialUri: "ate-secret://k8s.io/default/atenet-system/hermes-llm-creds/api-key"
+
+    # ------------------------------------------------------------------
+    # Git remotes — push/pull to the target repository and its API.
+    # ------------------------------------------------------------------
+    - https:
+        hostnames: ["github.com", "api.github.com"]
+        effects:
+          replaceHeaders:
+            - header: authorization
+              prefix: "Bearer "
+              credentialUri: "ate-secret://k8s.io/default/atenet-system/hermes-git-creds/token"
+
+    # ------------------------------------------------------------------
+    # Default-deny boundary: every other host/IP is blocked. Add hosts here
+    # only when a task genuinely needs them (e.g. package registries).
+    # ------------------------------------------------------------------

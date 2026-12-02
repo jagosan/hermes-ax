@@ -20,6 +20,8 @@
 - `docker/hermes-ax/Dockerfile` — Multi-stage, non-root (UID 1000) `python:3.12-slim` image packaging the `hermes-agent` CLI + `git`, `ripgrep`, `curl`.
 - `docker/hermes-ax/entrypoint.sh` — Entrypoint dispatching oneshot task execution (`hermes -z` from AX `Task` `spec.goal.text` / `AGENTS.md`) vs long-lived actor HTTP/stdio mode for `ax suspend` / `ax resume`.
 - `scripts/build_push_local.sh` — Builds & pushes `hermes-ax:<tag>` to the Spec 01 local OCI registry (`localhost:5000`).
+- `manifests/base/workspace-hermes-pantheon.yaml` — `ax.io/v1alpha1` `Workspace` pre-wiring Git repo checkout, `AGENTS.md`, and Hermes skill packages into every bound Task.
+- `manifests/base/gateway-hermes-egress.yaml` — `ax.io/v1alpha1` `Gateway` with strict default-deny host allowlists and `atenet-egress` Secret-backed header injection (`ate-secret://k8s.io/...`) for LLM endpoints & Git remotes.
 
 ## Components & Modules
 - TBD (Implementation continues under Spec 01).

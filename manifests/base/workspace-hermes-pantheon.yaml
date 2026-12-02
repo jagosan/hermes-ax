@@ -1,0 +1,53 @@
+# manifests/base/workspace-hermes-pantheon.yaml
+#
+# Hermes Pantheon Workspace — pre-wires the target Git repository, AGENTS.md
+# behavioral rules, and Hermes skill packages into every bound Task before the
+# agent boots (Spec 02 Phase 2).
+#
+# A `Workspace` is the deterministic "warm start" for a Hermes AX actor:
+#   1. clones the target repo under the workspace volume,
+#   2. writes AGENTS.md so the agent inherits project conventions, and
+#   3. materializes Hermes skill packages into /.agents/skills.
+#
+# Zero-secrets contract: no API keys or bearer tokens appear here — all outbound
+# LLM/Git calls are injected by `atenet-egress` (see gateway-hermes-egress.yaml).
+apiVersion: ax.io/v1alpha1
+kind: Workspace
+metadata:
+  name: hermes-pantheon
+  atespace: default
+spec:
+  setup:
+    # Target Git repository checkout — the repo an AX Task will work on. `ref`
+    # accepts a branch, tag, or commit SHA (defaults to "main"); `depth` gives a
+    # shallow clone for fast snapshot/restore.
+    git:
+      - name: origin
+        repo: "https://github.com/jagosan/hermes-ax.git"
+        ref: "main"
+        dir: "/workspace/repo"
+        depth: 1
+
+    # AGENTS.md — behavioral instructions the Hermes agent loads on every turn.
+    files:
+      - path: "AGENTS.md"
+        content: |
+          # Hermes AX Pantheon Behavioral Rules
+          - Adhere to the project's spec-driven development workflow (`specs/`, `docs/architecture/`).
+          - Verify all changes with the repository test suite before completing a task.
+          - Never commit API keys, bearer tokens, or credentials of any kind.
+          - Keep implementation and unit tests self-contained and deterministic.
+
+    # Hermes skill packages — materialized into /.agents/skills so every actor
+    # starts warm with the pantheon's operational knowledge.
+    skills:
+      registries:
+        - provider: google
+          query: "skills.tags:pantheon"
+      path: "/.agents/skills"
+
+  # MCP servers available to bound tasks (optional; e.g. a Git tool server).
+  mcp:
+    servers:
+      - name: git-tools
+        endpoint: "http://git-mcp.default.svc.cluster.local:8080/mcp"
