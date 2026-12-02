@@ -36,4 +36,6 @@
 - `tests/test_spec04_isolation.py` — Self-contained cross-tenant isolation suite (tenant A cannot `ax describe`/`ax ssh` or read Secrets of tenant B).
 
 ## Components & Modules
-- TBD (Implementation continues under Spec 01).
+- `src/hermes_ax/owl_orchestrator.py` — Enterprise Owl orchestrator (Spec 04 Phase 2): parses a spec YAML/Markdown contract and fans out an AX `Task` tree (`<name>-tigger-worker-N`, `<name>-eeyore-audit`, `<name>-piglet-qa`), all starting `spec.suspend: true`.
+- `src/hermes_ax/cr_ax_governor.py` — Christopher Robin AX governor (Spec 04 Phase 2): deterministic event loop enforcing idle `ax suspend` (>120s or blocked-on-human), per-`atespace` concurrency quotas, and daily budget ceilings via a `cr_cost_guard` ledger.
+- `tests/test_spec04_governor.py` — Self-contained governor suite (idle-suspend, quota, budget ceiling, integration fan-out) driven with mocked/local AX cluster state.
