@@ -1,0 +1,33 @@
+# deploy/ax/ax-controlplane.yaml
+#
+# Google AX control plane controller. Reconciles Task / Workspace / Model /
+# Gateway CRDs:
+#   * `spec.suspend=true`  -> parks the actor, snapshots its filesystem, and
+#                             sets status.state=Suspended (ready=false).
+#   * `spec.suspend=false`  -> resumes from the preserved snapshot, setting
+#                             status.ready=true.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ax-controller
+  namespace: ax-system
+  labels:
+    app.kubernetes.io/name: ax-controller
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: ax-controller
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: ax-controller
+    spec:
+      serviceAccountName: ax-controller
+      containers:
+        - name: controller
+          image: ghcr.io/google/ax/ax-controller:v0.1.0
+          args:
+            - --leader-elect=false
+          ports:
+            - containerPort: 8080

@@ -1,0 +1,37 @@
+# deploy/ax/ax-rbac.yaml
+#
+# Minimal RBAC for the Google AX control plane: a single service account shared by
+# the ax-controller to reconcile Task / Workspace / Model / Gateway CRDs.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ax-controller
+  namespace: ax-system
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: ax-controller
+rules:
+  - apiGroups: ["ax.io"]
+    resources: ["tasks", "workspaces", "models", "gateways"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: [""]
+    resources: ["pods", "services", "configmaps", "secrets", "serviceaccounts"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "daemonsets"]
+    verbs: ["get", "list", "watch", "create", "update", "patch", "delete"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: ax-controller
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: ax-controller
+subjects:
+  - kind: ServiceAccount
+    name: ax-controller
+    namespace: ax-system

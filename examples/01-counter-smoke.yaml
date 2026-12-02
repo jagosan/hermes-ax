@@ -1,0 +1,42 @@
+# examples/01-counter-smoke.yaml
+#
+# Counter smoke Task for SPEC-HAX-001 Phase 3 suspend/resume verification.
+#
+# This example drives the AX control plane's hibernation lifecycle end-to-end:
+#   1. `ax apply` creates the Task in a Suspended state (spec.suspend=true),
+#      with a counter file seeded into its Workspace snapshot.
+#   2. `ax resume` flips spec.suspend=false -> the controller sets
+#      status.ready=true and the actor resumes from the preserved snapshot.
+#   3. `ax suspend` -> `ax resume` again must preserve the filesystem state
+#      (the counter file's contents survive hibernation).
+#
+# Apply with:
+#   ax apply -f examples/01-counter-smoke.yaml
+apiVersion: ax.io/v1alpha1
+kind: Workspace
+metadata:
+  name: counter-workspace
+  atespace: default
+spec:
+  # A shared filesystem context whose snapshot is preserved across suspend/resume.
+  initContainers:
+    - name: seed-counter
+      image: busybox
+      command: ["sh", "-c", "echo 0 > /workspace/counter.txt"]
+---
+apiVersion: ax.io/v1alpha1
+kind: Task
+metadata:
+  name: counter-smoke
+  atespace: default
+spec:
+  goal:
+    text: |
+      Increment the shared /workspace/counter.txt by one on each resume and print
+      its value. Verifies that `ax suspend` -> `ax resume` preserves filesystem
+      state across hibernation.
+  workspaceRef:
+    name: counter-workspace
+  # Start Suspended so the smoke suite can observe the initial state, then flip to
+  # false with `ax resume`.
+  suspend: true

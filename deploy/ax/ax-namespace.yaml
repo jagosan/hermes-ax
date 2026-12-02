@@ -1,0 +1,10 @@
+# deploy/ax/ax-namespace.yaml
+#
+# Dedicated namespace for the Google AX control plane.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ax-system
+  labels:
+    app.kubernetes.io/part-of: hermes-ax
+    ax.io/component: control-plane
